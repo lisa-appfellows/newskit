@@ -1,0 +1,22 @@
+# macOS
+.DS_Store
+
+# Swift Package Manager
+.build/
+Packages/
+.swiftpm/configuration/registries.json
+.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
+.swiftpm/xcode/package.xcworkspace/xcuserdata/
+.swiftpm/xcode/xcuserdata/
+
+# Xcode
+xcuserdata/
+DerivedData/
+*.xcresult
+*.xcodeproj/
+*.xcworkspace/
+
+# Secrets / local env
+.netrc
+.env
+.env.*
