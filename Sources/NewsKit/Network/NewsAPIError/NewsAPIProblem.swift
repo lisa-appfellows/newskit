@@ -34,6 +34,13 @@ public struct NewsAPIProblem: Equatable {
         return string
     }
 
+    /// Creates problem details. Omitted fields stay `nil`.
+    ///
+    /// - Parameters:
+    ///   - httpStatus: HTTP status code, when the failure came from an HTTP response.
+    ///   - apiStatus: NewsAPI `status` field, when the body included one.
+    ///   - code: NewsAPI `code`, or a client-side stand-in such as `timedOut`.
+    ///   - message: NewsAPI `message`, or a short default for the HTTP status.
     public init(
         httpStatus: Int? = nil,
         apiStatus: String? = nil,

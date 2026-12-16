@@ -36,6 +36,9 @@ public enum NewsAPIError: Equatable, Error {
     /// HTTP status when this error carries a ``NewsAPIProblem``.
     public var httpStatus: Int? { problem?.httpStatus }
 
+    /// `true` only for ``retryable(_:)``.
+    ///
+    /// ``NewsAPISupport/fetchNewsPageWithRetry(retryClock:operation:)`` retries while this is `true`.
     public var isRetryable: Bool {
         if case .retryable = self { return true }
         return false

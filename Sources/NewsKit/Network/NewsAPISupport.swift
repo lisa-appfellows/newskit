@@ -27,22 +27,21 @@ public enum NewsAPISupport {
 
     /// Runs `operation` and retries while the error is ``NewsAPIError/isRetryable``.
     ///
-    /// `maxRetryAttempts` counts retries after the first try. The default `2` allows
-    /// three attempts in total. ``RetryClock/sleepBeforeRetry(for:)`` runs between tries.
-    /// Errors that are not retryable, including ``CancellationError``, throw immediately.
+    /// The budget is ``RetryClock/maxRetryAttempts``: retries after the first try.
+    /// ``RetryClock/sleepBeforeRetry(for:)`` runs between tries.
+    /// Errors that are not retryable, including `CancellationError`, throw immediately.
     ///
     /// - Parameters:
-    ///   - retryClock: Delay between retryable failures.
-    ///   - maxRetryAttempts: Extra attempts after the initial try. Defaults to `2`.
+    ///   - retryClock: Retry budget and delay between retryable failures.
     ///   - operation: Work that returns a ``NewsPage`` or throws.
     /// - Returns: The first successful page.
     /// - Throws: The last retryable ``NewsAPIError`` once retries are exhausted,
     ///   or the original error when ``NewsAPIError/isRetryable`` is `false`.
     public static func fetchNewsPageWithRetry(
         retryClock: any RetryClock,
-        maxRetryAttempts: Int = 2,
         operation: () async throws -> NewsPage
     ) async throws -> NewsPage {
+        let maxRetryAttempts = retryClock.maxRetryAttempts
         var attempt = 0
 
         retryLoop: while attempt <= maxRetryAttempts {
