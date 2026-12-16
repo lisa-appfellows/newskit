@@ -9,18 +9,30 @@ import XCTest
 @testable import NewsKit
 
 final class DefaultNewsAPIClientTests: XCTestCase {
+    private var retryProbe: RetryProbe!
+    override func setUp() {
+        super.setUp()
+        retryProbe = .init()
+    }
+
+    override func tearDown() {
+        retryProbe = nil
+        super.tearDown()
+    }
+
     func testRequestBuiltCorrectly() async throws {
         let config = NewsAPIConfig(apiKey: "key")
         let result = try makeResult(isErrorResponse: false, statusCode: 200)
         let transport = TransportProbe(results: [result])
-
-        let client = makeClient(transport: transport, config: config)
+        let client = makeClient(config: config, transport: transport)
         let query = makeQuery(search: "search", pageSize: 20)
 
         let newsPage = try await client.fetch(query, page: 2)
         XCTAssertEqual(newsPage.page, 2)
         XCTAssertEqual(newsPage.totalResults, 20)
         XCTAssertEqual(newsPage.articles.count, 5)
+        XCTAssertEqual(retryProbe.lastAttempt, 0)
+        XCTAssertEqual(transport.callCount, 1)
 
         let request = try XCTUnwrap(transport.received)
         let key = request.value(forHTTPHeaderField: config.authHeader)
@@ -39,13 +51,41 @@ final class DefaultNewsAPIClientTests: XCTestCase {
              .init(name: "page", value: "2")]
         )
     }
+
+    func testFetchSucceedsAfterRetryAttempt() async throws {
+        let errorResult = FetchOpDataResult.error(URLError(.timedOut))
+        let successResult = try makeResult(isErrorResponse: false, statusCode: 200)
+        let transport = TransportProbe(results: [errorResult, successResult])
+        let client = makeClient(transport: transport)
+        let query = makeQuery()
+
+        _ = try await client.fetch(query, page: 1)
+        XCTAssertEqual(retryProbe.lastAttempt, 1)
+        XCTAssertEqual(transport.callCount, 2)
+    }
+
+    func testFetchFailsOnCancellationError() async throws {
+        let result = FetchOpDataResult.error(CancellationError())
+        let transport = TransportProbe(results: [result])
+        let client = makeClient(transport: transport)
+        let query = makeQuery()
+
+        do {
+            _ = try await client.fetch(query, page: 1)
+            XCTFail("Expected to throw")
+        } catch is CancellationError {
+            XCTAssertEqual(retryProbe.lastAttempt, 0)
+            XCTAssertEqual(transport.callCount, 1)
+        } catch {
+            XCTFail("Expected cancellation error, found \(error.localizedDescription)")
+        }
+    }
     
     func testBadDataThrowsAPIErrorOnBadStatusCode() async throws {
         let data = Data("not json".utf8)
         let httpResponse = TestSupport.makeHTTPURLResponse(statusCode: 429)
-        let result = TestFetchResponseResult.success((data, httpResponse))
+        let result = FetchOpDataResult.success((data, httpResponse))
         let transport = TransportProbe(results: [result])
-
         let client = makeClient(transport: transport)
         let query = makeQuery()
 
@@ -56,6 +96,7 @@ final class DefaultNewsAPIClientTests: XCTestCase {
             let newsError = try XCTUnwrap(error as? NewsAPIError)
             XCTAssertEqual(newsError.httpStatus, 429)
             XCTAssertFalse(newsError.isRetryable)
+            XCTAssertEqual(retryProbe.lastAttempt, 0)
             XCTAssertEqual(transport.callCount, 1)
         }
     }
@@ -63,7 +104,7 @@ final class DefaultNewsAPIClientTests: XCTestCase {
     func testBadDataThrowsDecodingErrorOnGoodStatusCode() async throws {
         let data = Data("not json".utf8)
         let httpResponse = TestSupport.makeHTTPURLResponse(statusCode: 200)
-        let result = TestFetchResponseResult.success((data, httpResponse))
+        let result = FetchOpDataResult.success((data, httpResponse))
         let transport = TransportProbe(results: [result])
 
         let client = makeClient(transport: transport)
@@ -74,6 +115,7 @@ final class DefaultNewsAPIClientTests: XCTestCase {
             XCTFail("Expected to throw")
         } catch {
             if case .decodingFailure = error as? NewsAPIError {
+                XCTAssertEqual(retryProbe.lastAttempt, 0)
                 XCTAssertEqual(transport.callCount, 1)
             } else {
                 XCTFail("Expected decodingFailure, received \(error.localizedDescription)")
@@ -85,7 +127,7 @@ final class DefaultNewsAPIClientTests: XCTestCase {
         let data = Data("not json".utf8)
         let results = Array(repeating: 502, count: 3).map {
             let response = TestSupport.makeHTTPURLResponse(statusCode: $0)
-            return TestFetchResponseResult.success((data, response))
+            return FetchOpDataResult.success((data, response))
         }
 
         let transport = TransportProbe(results: results)
@@ -99,6 +141,7 @@ final class DefaultNewsAPIClientTests: XCTestCase {
             let newsError = try XCTUnwrap(error as? NewsAPIError)
             XCTAssertEqual(newsError.httpStatus, 502)
             XCTAssertTrue(newsError.isRetryable)
+            XCTAssertEqual(retryProbe.lastAttempt, 2)
             XCTAssertEqual(transport.callCount, 3)
         }
     }
@@ -118,6 +161,7 @@ final class DefaultNewsAPIClientTests: XCTestCase {
                 XCTAssertEqual(problem.apiStatus, "error")
                 XCTAssertEqual(problem.code, "error")
                 XCTAssertEqual(problem.message, "Error")
+                XCTAssertEqual(retryProbe.lastAttempt, 0)
                 XCTAssertEqual(transport.callCount, 1)
             } else {
                 XCTFail("Expected api error, found \(error.localizedDescription)")
@@ -140,6 +184,7 @@ final class DefaultNewsAPIClientTests: XCTestCase {
                 XCTAssertEqual(problem.apiStatus, "error")
                 XCTAssertEqual(problem.code, "error")
                 XCTAssertEqual(problem.message, "Error")
+                XCTAssertEqual(retryProbe.lastAttempt, 0)
                 XCTAssertEqual(transport.callCount, 1)
             } else {
                 XCTFail("Expected api error, found \(error.localizedDescription)")
@@ -147,7 +192,7 @@ final class DefaultNewsAPIClientTests: XCTestCase {
         }
     }
 
-    func testErrorNewsResponseThrowsAfterExhaustedRetriesOnRetryableStatusCode() async throws {
+    func testErrorNewsResponseThrowsAfterExhaustedRetries() async throws {
         let result = try makeResult(isErrorResponse: true, statusCode: 502)
         let results = Array(repeating: result, count: 3)
         let transport = TransportProbe(results: results)
@@ -163,6 +208,7 @@ final class DefaultNewsAPIClientTests: XCTestCase {
                 XCTAssertEqual(problem.apiStatus, "error")
                 XCTAssertEqual(problem.code, "error")
                 XCTAssertEqual(problem.message, "Error")
+                XCTAssertEqual(retryProbe.lastAttempt, 2)
                 XCTAssertEqual(transport.callCount, 3)
             } else {
                 XCTFail("Expected retryable error, found \(error.localizedDescription)")
@@ -185,6 +231,7 @@ final class DefaultNewsAPIClientTests: XCTestCase {
                 XCTAssertEqual(problem.apiStatus, "error")
                 XCTAssertNil(problem.code)
                 XCTAssertNil(problem.message)
+                XCTAssertEqual(retryProbe.lastAttempt, 0)
                 XCTAssertEqual(transport.callCount, 1)
             } else {
                 XCTFail("Expected api error, found \(error.localizedDescription)")
@@ -203,7 +250,7 @@ final class DefaultNewsAPIClientTests: XCTestCase {
         isErrorResponse: Bool,
         status: String? = nil,
         statusCode: Int
-    ) throws -> TestFetchResponseResult {
+    ) throws -> FetchOpDataResult {
         let status = status ?? (isErrorResponse ? "error" : "ok")
         let newsResponse: NewsResponse = isErrorResponse ?
             .init(status: status, code: "error", message: "Error") :
@@ -218,10 +265,9 @@ final class DefaultNewsAPIClientTests: XCTestCase {
     }
 
     private func makeClient(
-        transport: TransportProbe,
-        config: NewsAPIConfig = .init(apiKey: "key"),
-        retry: RetryProbe = .init()
+        config: NewsAPIConfig = NewsAPIConfig(apiKey: "key"),
+        transport: TransportProbe
     ) -> DefaultNewsAPIClient {
-        .init(transport: transport, config: config, retryClock: retry)
+        .init(config: config, transport: transport, retryClock: retryProbe)
     }
 }

@@ -26,12 +26,12 @@ public protocol NewsAPIClient {
 ///
 /// Requests are `GET` against ``NewsAPIConfig/baseURL``, with the API key in
 /// ``NewsAPIConfig/authHeader``. A ``NewsPage`` is returned when the body status is
-/// `ok` and includes `totalResults` and `articles`. Retryable failures go through
-/// ``NewsAPISupport/fetchNewsPageWithRetry(retryClock:operation:)``.
-/// The retry budget is ``RetryClock/maxRetryAttempts``.
-public actor DefaultNewsAPIClient: NewsAPIClient {
-    private let transport: any DataTransport
+/// `ok` and includes `totalResults` and `articles`. This client retries
+/// ``NewsAPIError/retryable(_:)`` failures. The retry budget is
+/// ``RetryClock/maxRetryAttempts``.
+public final class DefaultNewsAPIClient: NewsAPIClient {
     private let config: NewsAPIConfig
+    private let transport: any DataTransport
     private let retryClock: any RetryClock
 
     /// Creates a client from explicit transport, configuration, and retry policy.
@@ -41,8 +41,8 @@ public actor DefaultNewsAPIClient: NewsAPIClient {
     ///   - config: Base URL and API key.
     ///   - retryClock: Retry budget and delay between retryable attempts.
     public init(
-        transport: any DataTransport,
         config: NewsAPIConfig,
+        transport: any DataTransport,
         retryClock: any RetryClock
     ) {
         self.transport = transport
@@ -50,19 +50,19 @@ public actor DefaultNewsAPIClient: NewsAPIClient {
         self.retryClock = retryClock
     }
 
-    /// Creates a client that defaults to ``URLSessionTransport`` and ``DefaultRetryClock``.
+    /// Creates a client that sends with `session` and retries with `retryClock`.
     ///
     /// - Parameters:
-    ///   - sessionTransport: URL session transport. Defaults to a new ``URLSessionTransport``.
     ///   - config: Base URL and API key.
+    ///   - session: Session used by ``URLSessionTransport``. Defaults to `.shared`.
     ///   - retryClock: Retry budget and delay between retryable attempts. Defaults to ``DefaultRetryClock``.
     public init(
-        sessionTransport: URLSessionTransport = .init(),
         config: NewsAPIConfig,
+        session: URLSession = .shared,
         retryClock: any RetryClock = DefaultRetryClock()
     ) {
-        self.transport = sessionTransport
         self.config = config
+        self.transport = URLSessionTransport(session: session)
         self.retryClock = retryClock
     }
 
@@ -76,7 +76,7 @@ public actor DefaultNewsAPIClient: NewsAPIClient {
     /// - Throws: ``NewsValidationError`` when the query is illegal, or ``NewsAPIError``
     ///   when the URL, transport, status, or payload fails. `CancellationError` propagates as cancellation.
     public func fetch(_ query: any NewsQuery, page: Int) async throws -> NewsPage {
-        let url = try NewsAPISupport.validURL(from: config.baseURL)
+        let url = try URL(validString: config.baseURL)
         let params = try query.validatedParams(forPage: page)
 
         let queryItems = params.map {
@@ -91,20 +91,43 @@ public actor DefaultNewsAPIClient: NewsAPIClient {
         request.httpMethod = "GET"
         request.setValue(config.apiKey, forHTTPHeaderField: config.authHeader)
 
-        return try await fetch(request, page: page)
+        return try await fetchWithRetry(request: request, page: page)
+    }
+
+    private func fetchWithRetry(request: URLRequest, page: Int) async throws -> NewsPage {
+        let clock = retryClock
+        let maxRetries = max(0, clock.maxRetryAttempts)
+        var attempt = 0
+
+        while true {
+            do {
+                return try await fetch(request, page: page)
+            } catch {
+                let mappedError = NewsAPIError.mapError(error)
+
+                guard let newsError = mappedError as? NewsAPIError else {
+                    throw mappedError
+                }
+
+                guard newsError.isRetryable, attempt < maxRetries else {
+                    throw newsError
+                }
+                
+                attempt += 1
+                try await clock.sleepBeforeRetry(for: attempt)
+            }
+        }
     }
 
     private func fetch(_ request: URLRequest, page: Int) async throws -> NewsPage {
-        return try await NewsAPISupport.fetchNewsPageWithRetry(retryClock: retryClock) {
-            let (data, httpResponse) = try await transport.data(for: request)
-            let statusCode = httpResponse.statusCode
-            let newsResponse = try decode(data, statusCode: statusCode)
-            return try newsPage(
-                from: newsResponse,
-                page: page,
-                statusCode: statusCode
-            )
-        }
+        let (data, httpResponse) = try await transport.data(for: request)
+        let statusCode = httpResponse.statusCode
+        let newsResponse = try decode(data, statusCode: statusCode)
+        return try newsPage(
+            from: newsResponse,
+            page: page,
+            statusCode: statusCode
+        )
     }
 
     private func decode(_ data: Data, statusCode: Int) throws -> NewsResponse {

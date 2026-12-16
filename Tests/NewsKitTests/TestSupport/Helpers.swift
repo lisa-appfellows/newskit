@@ -8,8 +8,7 @@
 import Foundation
 @testable import NewsKit
 
-enum TestFetchResponseResult { case success((Data, HTTPURLResponse)), error(Error) }
-enum TestFetchNewsPageResult { case success(NewsPage), error(Error) }
+enum FetchOpDataResult { case success((Data, HTTPURLResponse)), error(Error) }
 
 final class RetryProbe: RetryClock {
     var maxRetryAttempts = 2
@@ -20,11 +19,11 @@ final class RetryProbe: RetryClock {
 }
 
 final class TransportProbe: DataTransport {
-    private var results: [TestFetchResponseResult]
+    private var results: [FetchOpDataResult]
     private(set) var received: URLRequest?
     private(set) var callCount = 0
 
-    init(results: [TestFetchResponseResult]) {
+    init(results: [FetchOpDataResult]) {
         self.results = results
     }
 
