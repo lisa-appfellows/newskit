@@ -12,7 +12,10 @@ import Foundation
 /// Built when the response status is `ok` and the body includes totals and articles.
 /// `page` is the page number requested by the client.
 public struct NewsPage: Codable {
-    /// Total matches NewsAPI reports for the query, across pages.
+    /// Match count NewsAPI reports for the query, across pages.
+    ///
+    /// This can be greater than ``NewsLimit/FreeTier/totalResults``. `fetch` does not
+    /// treat either number as a reason to stop.
     public let totalResults: Int
 
     /// Articles on this page.

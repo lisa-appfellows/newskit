@@ -12,6 +12,8 @@ public protocol NewsAPIClient {
     /// Loads a single page for `query`.
     ///
     /// Callers can rely on ``NewsQuery/validatedParams(forPage:)`` running before the request.
+    /// ``NewsPage/totalResults`` is the match count NewsAPI reports. This method does not
+    /// compare it with ``NewsLimit/FreeTier/totalResults`` or decide that paging should stop.
     ///
     /// - Parameters:
     ///   - query: Endpoint and parameters to send.
@@ -68,7 +70,11 @@ public final class DefaultNewsAPIClient: NewsAPIClient {
 
     /// Validates `query` for `page`, sends the request, and decodes a ``NewsPage``.
     ///
-    /// ``NewsQuery/validatedParams(forPage:)`` raises `page` values below `1` to `1`.
+    /// ``NewsQuery/validatedParams(forPage:)`` raises `page` values below `1` to `1`
+    /// and clamps `pageSize` into ``NewsLimit/Global/pageSizeRange``.
+    /// ``EverythingQuery`` and ``TopHeadlinesQuery`` already store that clamped size.
+    /// This method returns one page. It does not stop when ``NewsPage/totalResults``
+    /// or ``NewsLimit/FreeTier/totalResults`` is reached.
     /// Decode failures adopt ``NewsAPIError/mapStatusCode(_:apiStatus:code:message:)``
     /// when the HTTP status is a failure. A success status that still fails to decode
     /// surfaces as ``NewsAPIError/decodingFailure(_:)``.
