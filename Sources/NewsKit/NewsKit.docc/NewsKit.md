@@ -47,7 +47,6 @@ Retries run only for ``NewsAPIError/retryable(_:)``: HTTP `408`, `500`, `502`, `
 
 - ``NewsAPIError``
 - ``NewsAPIProblem``
-- ``NewsAPISupport``
 - ``DataTransport``
 - ``URLSessionTransport``
 - ``RetryClock``

@@ -11,7 +11,7 @@ import Foundation
 public protocol RetryClock {
     /// Retries allowed after the first try.
     ///
-    /// A value of `2` allows three attempts in total. ``NewsAPISupport`` reads this
+    /// A value of `2` allows three attempts in total. ``DefaultNewsAPIClient`` reads this
     /// from the clock for each fetch.
     var maxRetryAttempts: Int { get }
     /// Suspends until the next try.

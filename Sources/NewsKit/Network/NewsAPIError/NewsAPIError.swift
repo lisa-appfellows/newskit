@@ -21,7 +21,7 @@ public enum NewsAPIError: Equatable, Error {
     /// NewsAPI or HTTP rejected the request. ``isRetryable`` is `false`.
     case api(NewsAPIProblem)
 
-    /// A transient failure ``NewsAPISupport`` may retry.
+    /// A transient failure ``DefaultNewsAPIClient`` may retry.
     case retryable(NewsAPIProblem)
 
     /// The body could not be decoded, and the HTTP status did not map to an API error.
@@ -38,7 +38,7 @@ public enum NewsAPIError: Equatable, Error {
 
     /// `true` only for ``retryable(_:)``.
     ///
-    /// ``NewsAPISupport/fetchNewsPageWithRetry(retryClock:operation:)`` retries while this is `true`.
+    /// ``DefaultNewsAPIClient`` retries while this is `true`.
     public var isRetryable: Bool {
         if case .retryable = self { return true }
         return false
