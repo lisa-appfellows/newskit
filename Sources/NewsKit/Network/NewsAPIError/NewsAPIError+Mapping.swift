@@ -70,8 +70,8 @@ extension NewsAPIError {
     ///
     /// ``NewsAPIError`` values pass through. `URLError.notConnectedToInternet` becomes
     /// ``offline``. `URLError.timedOut` and `URLError.networkConnectionLost` become
-    /// ``retryable(_:)``. ``CancellationError`` and `URLError.cancelled` stay
-    /// ``CancellationError``. Any other error becomes ``failedToFetch(_:)``.
+    /// ``retryable(_:)``. `CancellationError` and `URLError.cancelled` stay
+    /// `CancellationError`. Any other error becomes ``failedToFetch(_:)``.
     public static func mapError(_ error: Error) -> Error {
         switch error {
         case is CancellationError:

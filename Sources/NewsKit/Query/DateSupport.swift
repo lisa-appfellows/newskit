@@ -9,10 +9,12 @@ import Foundation
 
 /// ISO-8601 helpers for NewsAPI date values.
 ///
-/// **Encoding** always uses internet date-time (full date + time + zone),
-/// e.g. `2026-12-14T23:00:00Z` — valid for `from` / `to`.
+/// NewsKit encodes `from` and `to` with ``string(from:)`` as internet date-time
+/// (`2026-12-14T23:00:00Z`).
 ///
-/// **Parsing** accepts that form, optional fractional seconds, and date-only
+/// ``date(from:)`` is for callers. ``NewsArticle/publishedAt`` stays the API's
+/// original string; pass that string here when you need a `Date`. Parsing
+/// accepts internet date-time, optional fractional seconds, and date-only
 /// strings such as `2026-12-14`.
 public enum DateSupport {
     /// Full date-time with zone (`yyyy-MM-dd'T'HH:mm:ssXXXXX`).
@@ -22,7 +24,7 @@ public enum DateSupport {
         return f
     }()
 
-    /// Full date-time with fractional seconds (some payloads include millis).
+    /// Full date-time with fractional seconds.
     private static let fractionalDateTimeFormatter: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -41,10 +43,12 @@ public enum DateSupport {
         dateTimeFormatter.string(from: date)
     }
 
-    /// Parses a NewsAPI-style ISO-8601 string.
+    /// Parses a NewsAPI-style ISO-8601 string for the caller.
     ///
+    /// Pass ``NewsArticle/publishedAt`` or another NewsAPI date string.
     /// Tries internet date-time, then fractional date-time, then date-only.
     ///
+    /// - Parameter string: A NewsAPI date or date-time string.
     /// - Returns: `nil` if none of the supported formats match.
     public static func date(from string: String) -> Date? {
         dateTimeFormatter.date(from: string)

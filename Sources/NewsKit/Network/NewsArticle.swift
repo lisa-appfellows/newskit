@@ -10,7 +10,8 @@ import Foundation
 /// One NewsAPI article, with the nested `source` object flattened.
 ///
 /// Decoding and encoding map `source.id` and `source.name` to ``sourceId`` and
-/// ``sourceName``. ``publishedAt`` stays the API's original string.
+/// ``sourceName``. ``publishedAt`` stays the API's original string; call
+/// ``DateSupport/date(from:)`` when you need a `Date`.
 public struct NewsArticle: Hashable, Codable {
     /// Source identifier (`source.id`), when NewsAPI provides one.
     public let sourceId: String?
@@ -34,6 +35,8 @@ public struct NewsArticle: Hashable, Codable {
     public let urlToImage: String?
 
     /// Publication timestamp as returned by NewsAPI.
+    ///
+    /// Stays the original string. Call ``DateSupport/date(from:)`` when you need a `Date`.
     public let publishedAt: String
 
     /// Article body excerpt, when NewsAPI provides one.

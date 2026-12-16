@@ -1,0 +1,54 @@
+# ``NewsKit``
+
+Build a NewsAPI query, validate it, and fetch one page of articles.
+
+## Overview
+
+``EverythingQuery`` and ``TopHeadlinesQuery`` describe `/v2/everything` and `/v2/top-headlines`. ``NewsQuery/validatedParams(forPage:)`` checks required values, forbidden parameters, and illegal combinations for that endpoint. It clamps ``NewsParam/pageSize(_:)`` into ``NewsLimit/Global/pageSizeRange`` (`1...100`) and throws when `sources` has more than ``NewsLimit/Global/totalSources`` identifiers. Page numbers below `1` become `1`. ``NewsLimit/FreeTier`` records the free-plan history window and result cap; validation leaves those to NewsAPI.
+
+An everything query needs at least one of `q`, `domains`, or `sources` after empty values are dropped. A top-headlines query takes one of three shapes: search only, sources with an optional search, or country with an optional category and search. Combining `sources` with `country` or `category` fails validation.
+
+``DefaultNewsAPIClient`` sends the validated query as a GET to `https://newsapi.org/v2` with the API key in `X-Api-Key`. It returns a ``NewsPage`` when the body status is `ok` and includes `totalResults` and `articles`. ``NewsPage/page`` is the page you requested.
+
+Retries run only for ``NewsAPIError/retryable(_:)``: HTTP `408`, `500`, `502`, `503`, and `504`, plus timed-out or dropped connections. `401` and `429` are ``NewsAPIError/api(_:)`` and fail on the first attempt. ``RetryClock/maxRetryAttempts`` is how many retries follow that first attempt. ``DefaultRetryClock`` uses `2`.
+
+## Topics
+
+### Queries
+
+- ``NewsQuery``
+- ``EverythingQuery``
+- ``TopHeadlinesQuery``
+- ``NewsPath``
+- ``NewsParam``
+- ``NewsValidation``
+- ``NewsValidationError``
+
+### Limits and allowed values
+
+- ``NewsLimit``
+- ``NewsCategory``
+- ``NewsCountry``
+- ``NewsLanguage``
+- ``NewsSearchIn``
+- ``NewsSortBy``
+- ``NewsSource``
+- ``DateSupport``
+
+### Fetching
+
+- ``NewsAPIClient``
+- ``DefaultNewsAPIClient``
+- ``NewsAPIConfig``
+- ``NewsPage``
+- ``NewsArticle``
+
+### Failures and transport
+
+- ``NewsAPIError``
+- ``NewsAPIProblem``
+- ``NewsAPISupport``
+- ``DataTransport``
+- ``URLSessionTransport``
+- ``RetryClock``
+- ``DefaultRetryClock``

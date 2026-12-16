@@ -18,7 +18,7 @@ public protocol NewsAPIClient {
     ///   - page: Requested page number. Validation raises values below `1` to `1`.
     /// - Returns: A successful page of articles.
     /// - Throws: ``NewsValidationError`` when the query is illegal, or ``NewsAPIError``
-    ///   when the request fails. ``CancellationError`` propagates as cancellation.
+    ///   when the request fails. `CancellationError` propagates as cancellation.
     func fetch(_ query: any NewsQuery, page: Int) async throws -> NewsPage
 }
 
@@ -27,18 +27,19 @@ public protocol NewsAPIClient {
 /// Requests are `GET` against ``NewsAPIConfig/baseURL``, with the API key in
 /// ``NewsAPIConfig/authHeader``. A ``NewsPage`` is returned when the body status is
 /// `ok` and includes `totalResults` and `articles`. Retryable failures go through
-/// ``NewsAPISupport/fetchNewsPageWithRetry(retryClock:maxRetryAttempts:operation:)``.
+/// ``NewsAPISupport/fetchNewsPageWithRetry(retryClock:operation:)``.
+/// The retry budget is ``RetryClock/maxRetryAttempts``.
 public actor DefaultNewsAPIClient: NewsAPIClient {
     private let transport: any DataTransport
     private let config: NewsAPIConfig
     private let retryClock: any RetryClock
 
-    /// Creates a client from explicit transport, configuration, and retry timing.
+    /// Creates a client from explicit transport, configuration, and retry policy.
     ///
     /// - Parameters:
     ///   - transport: Performs the HTTP request.
     ///   - config: Base URL and API key.
-    ///   - retryClock: Delay between retryable attempts.
+    ///   - retryClock: Retry budget and delay between retryable attempts.
     public init(
         transport: any DataTransport,
         config: NewsAPIConfig,
@@ -54,7 +55,7 @@ public actor DefaultNewsAPIClient: NewsAPIClient {
     /// - Parameters:
     ///   - sessionTransport: URL session transport. Defaults to a new ``URLSessionTransport``.
     ///   - config: Base URL and API key.
-    ///   - retryClock: Delay between retryable attempts. Defaults to ``DefaultRetryClock``.
+    ///   - retryClock: Retry budget and delay between retryable attempts. Defaults to ``DefaultRetryClock``.
     public init(
         sessionTransport: URLSessionTransport = .init(),
         config: NewsAPIConfig,
@@ -73,7 +74,7 @@ public actor DefaultNewsAPIClient: NewsAPIClient {
     /// surfaces as ``NewsAPIError/decodingFailure(_:)``.
     ///
     /// - Throws: ``NewsValidationError`` when the query is illegal, or ``NewsAPIError``
-    ///   when the URL, transport, status, or payload fails. ``CancellationError`` propagates as cancellation.
+    ///   when the URL, transport, status, or payload fails. `CancellationError` propagates as cancellation.
     public func fetch(_ query: any NewsQuery, page: Int) async throws -> NewsPage {
         let url = try NewsAPISupport.validURL(from: config.baseURL)
         let params = try query.validatedParams(forPage: page)

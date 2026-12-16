@@ -61,7 +61,7 @@ public enum NewsParam: Equatable {
 
     /// String value suitable for a query item.
     ///
-    /// Arrays are joined with commas. Dates use ``DateSupport``.
+    /// Arrays are joined with commas. Dates are encoded with ``DateSupport/string(from:)``.
     /// Empty values are skipped during ``NewsValidation/validatedParams(_:forPage:)``.
     public var value: String {
         switch self {

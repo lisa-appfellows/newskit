@@ -37,6 +37,7 @@ extension NewsQuery {
 /// must be present after empties are dropped — enforced by ``validatedParams(forPage:)``,
 /// not by the initializer.
 public struct EverythingQuery: NewsQuery {
+    /// `/v2/everything`.
     public let path = NewsPath.everything
 
     /// Keywords for the `q` parameter.
@@ -69,6 +70,10 @@ public struct EverythingQuery: NewsQuery {
     /// Results per page (`pageSize`).
     public let pageSize: Int
 
+    /// Query parameters built from the stored fields.
+    ///
+    /// Empty `search` strings and empty arrays are left out.
+    /// ``NewsQuery/validatedParams(forPage:)`` drops any empties that remain and appends `page`.
     public var pathParams: [NewsParam] {
         var params = [NewsParam]()
         if let search, !search.isEmpty { params.append(.q(search)) }
@@ -123,6 +128,7 @@ public struct EverythingQuery: NewsQuery {
 /// Still run ``NewsQuery/validatedParams(forPage:)`` so custom conformers and edge
 /// cases are checked the same way.
 public struct TopHeadlinesQuery: NewsQuery {
+    /// `/v2/top-headlines`.
     public let path = NewsPath.topHeadlines
 
     /// Keywords for the `q` parameter.
@@ -131,7 +137,10 @@ public struct TopHeadlinesQuery: NewsQuery {
     /// Country filter (incompatible with `sources`).
     public let country: NewsCountry?
 
-    /// Category filter (requires / pairs with `country`; incompatible with `sources`).
+    /// Category filter, incompatible with `sources`.
+    ///
+    /// The country initializer takes this alongside `country`. Validation also allows
+    /// `category` with `q` and without `country`.
     public let category: NewsCategory?
 
     /// NewsAPI source identifiers (incompatible with `country` / `category`).
@@ -140,6 +149,10 @@ public struct TopHeadlinesQuery: NewsQuery {
     /// Results per page (`pageSize`).
     public let pageSize: Int
 
+    /// Query parameters built from the stored fields.
+    ///
+    /// Empty `search` strings and empty `sources` are left out.
+    /// ``NewsQuery/validatedParams(forPage:)`` drops any empties that remain and appends `page`.
     public var pathParams: [NewsParam] {
         var params = [NewsParam]()
         if let search, !search.isEmpty { params.append(.q(search)) }

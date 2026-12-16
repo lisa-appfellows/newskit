@@ -12,6 +12,7 @@ enum TestFetchResponseResult { case success((Data, HTTPURLResponse)), error(Erro
 enum TestFetchNewsPageResult { case success(NewsPage), error(Error) }
 
 final class RetryProbe: RetryClock {
+    var maxRetryAttempts = 2
     var lastAttempt = 0
     func sleepBeforeRetry(for attempt: Int) async throws {
         lastAttempt = attempt
