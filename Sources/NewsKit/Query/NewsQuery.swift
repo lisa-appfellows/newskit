@@ -29,6 +29,11 @@ extension NewsQuery {
     public func validatedParams(forPage page: Int) throws -> [NewsParam] {
         try path.validation.validatedParams(pathParams, forPage: page)
     }
+
+    static func clampPageSize(_ current: Int) -> Int {
+        let range = NewsLimit.Global.pageSizeRange
+        return min(max(range.lowerBound, current), range.upperBound)
+    }
 }
 
 /// Flexible query builder for `/v2/everything`.
@@ -67,7 +72,9 @@ public struct EverythingQuery: NewsQuery {
     /// Sort order.
     public let sortBy: NewsSortBy?
 
-    /// Results per page (`pageSize`).
+    /// Results per page (`pageSize`), clamped into ``NewsLimit/Global/pageSizeRange``.
+    ///
+    /// The initializer stores the clamped value. A passed size of `200` is stored as `100`.
     public let pageSize: Int
 
     /// Query parameters built from the stored fields.
@@ -117,7 +124,7 @@ public struct EverythingQuery: NewsQuery {
         self.excludeDomains = excludeDomains
         self.sources = sources
         self.sortBy = sortBy
-        self.pageSize = pageSize
+        self.pageSize = Self.clampPageSize(pageSize)
     }
 }
 
@@ -146,7 +153,9 @@ public struct TopHeadlinesQuery: NewsQuery {
     /// NewsAPI source identifiers (incompatible with `country` / `category`).
     public let sources: [String]?
 
-    /// Results per page (`pageSize`).
+    /// Results per page (`pageSize`), clamped into ``NewsLimit/Global/pageSizeRange``.
+    ///
+    /// The initializer stores the clamped value. A passed size of `200` is stored as `100`.
     public let pageSize: Int
 
     /// Query parameters built from the stored fields.
@@ -169,7 +178,7 @@ public struct TopHeadlinesQuery: NewsQuery {
         self.country = nil
         self.category = nil
         self.sources = nil
-        self.pageSize = pageSize
+        self.pageSize = Self.clampPageSize(pageSize)
     }
 
     /// Top headlines from specific sources, with optional search.
@@ -182,7 +191,7 @@ public struct TopHeadlinesQuery: NewsQuery {
         self.country = nil
         self.category = nil
         self.sources = sources
-        self.pageSize = pageSize
+        self.pageSize = Self.clampPageSize(pageSize)
     }
 
     /// Top headlines for a country, with optional category and search.
@@ -196,6 +205,6 @@ public struct TopHeadlinesQuery: NewsQuery {
         self.country = country
         self.category = category
         self.sources = nil
-        self.pageSize = pageSize
+        self.pageSize = Self.clampPageSize(pageSize)
     }
 }

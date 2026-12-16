@@ -7,21 +7,29 @@
 
 import Foundation
 
-/// Documented NewsAPI limits for clients to consult.
+/// Documented NewsAPI limits.
 ///
-/// Global limits are enforced during validation where applicable.
-/// Free-tier limits are informational; plan restrictions surface as API errors.
+/// ``Global/pageSizeRange`` is applied by ``EverythingQuery``, ``TopHeadlinesQuery``,
+/// and ``NewsValidation``. ``Global/totalSources`` is applied by ``NewsValidation``.
+/// ``FreeTier`` is data for the caller. Validation does not enforce it, and
+/// ``NewsAPIClient/fetch(_:page:)`` does not stop when a page would pass
+/// ``FreeTier/totalResults``.
 public enum NewsLimit {
-    /// Limits associated with the NewsAPI Developer (free) plan.
+    /// Free-plan limits for the caller to apply.
     ///
-    /// These are not enforced by ``NewsValidation``; use them for UI bounds
-    /// or client-side policy. The API returns errors such as
-    /// `maximumResultsReached` when exceeded.
+    /// ``NewsValidation`` does not enforce these. NewsAPI returns an error such as
+    /// `maximumResultsReached` when a request passes them.
     public enum FreeTier {
         /// Approximate searchable history window in days (~one month).
+        ///
+        /// Validation leaves this window to NewsAPI.
         public static let dayRange = 1...30
 
-        /// Maximum result depth (pagination) on the free plan.
+        /// Free-plan result depth. `100`.
+        ///
+        /// This is separate from ``NewsPage/totalResults``, the match count NewsAPI
+        /// reports, which can be larger than this cap. The caller decides when to
+        /// stop paging.
         public static let totalResults = 100
     }
 
@@ -30,7 +38,11 @@ public enum NewsLimit {
         /// Maximum number of source identifiers in a single `sources` parameter.
         public static let totalSources = 20
 
-        /// Allowed `pageSize` values; validation clamps into this range.
+        /// Allowed `pageSize` values.
+        ///
+        /// ``EverythingQuery`` and ``TopHeadlinesQuery`` clamp into this range at init.
+        /// ``NewsValidation`` clamps a custom query's request into the same range.
+        /// ``NewsPage`` does not include `pageSize`.
         public static let pageSizeRange = 1...100
     }
 }

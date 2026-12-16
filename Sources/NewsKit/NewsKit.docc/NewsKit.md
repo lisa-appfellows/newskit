@@ -4,7 +4,11 @@ Build a NewsAPI query, validate it, and fetch one page of articles.
 
 ## Overview
 
-``EverythingQuery`` and ``TopHeadlinesQuery`` describe `/v2/everything` and `/v2/top-headlines`. ``NewsQuery/validatedParams(forPage:)`` checks required values, forbidden parameters, and illegal combinations for that endpoint. It clamps ``NewsParam/pageSize(_:)`` into ``NewsLimit/Global/pageSizeRange`` (`1...100`) and throws when `sources` has more than ``NewsLimit/Global/totalSources`` identifiers. Page numbers below `1` become `1`. ``NewsLimit/FreeTier`` records the free-plan history window and result cap; validation leaves those to NewsAPI.
+``EverythingQuery`` and ``TopHeadlinesQuery`` describe `/v2/everything` and `/v2/top-headlines`. ``NewsQuery/validatedParams(forPage:)`` checks required values, forbidden parameters, and illegal combinations for that endpoint. It throws when `sources` has more than ``NewsLimit/Global/totalSources`` identifiers. Page numbers below `1` become `1` on the request.
+
+``EverythingQuery`` and ``TopHeadlinesQuery`` store `pageSize` clamped into ``NewsLimit/Global/pageSizeRange`` (`1...100`). A query created with `200` has `pageSize == 100`. ``NewsQuery/validatedParams(forPage:)`` clamps ``NewsParam/pageSize(_:)`` the same way for a custom query. ``NewsPage`` does not include `pageSize`; paging math uses the query's property.
+
+``NewsPage/totalResults`` is the match count NewsAPI reports for the query. ``NewsLimit/FreeTier/totalResults`` (`100`) is the free-plan result depth. Validation does not apply that cap, and ``NewsAPIClient/fetch(_:page:)`` does not stop when a later page would pass it. The caller stops when the articles it has reached `totalResults`, or, on the free plan, before the next request would pass `100`. Past that depth, NewsAPI returns an error such as `maximumResultsReached`. ``NewsLimit/FreeTier/dayRange`` is the same kind of limit: recorded here, enforced by NewsAPI.
 
 An everything query needs at least one of `q`, `domains`, or `sources` after empty values are dropped. A top-headlines query takes one of three shapes: search only, sources with an optional search, or country with an optional category and search. Combining `sources` with `country` or `category` fails validation.
 

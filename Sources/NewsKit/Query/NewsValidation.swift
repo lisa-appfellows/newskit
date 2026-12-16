@@ -76,8 +76,9 @@ public struct NewsValidation {
     /// Validates and normalizes parameters for a request page.
     ///
     /// - Omits empty values and any inbound ``NewsParam/page(_:)``.
-    /// - Clamps ``NewsParam/pageSize(_:)`` into ``NewsLimit/Global/pageSizeRange``.
+    /// - Clamps ``NewsParam/pageSize(_:)`` into ``NewsLimit/Global/pageSizeRange`` on the returned list. ``EverythingQuery`` and ``TopHeadlinesQuery`` already store a size in that range.
     /// - Throws if `sources` exceeds ``NewsLimit/Global/totalSources``.
+    /// - Leaves ``NewsLimit/FreeTier`` to the caller.
     /// - Appends ``NewsParam/page(_:)`` using `max(1, page)`.
     ///
     /// - Parameters:
@@ -102,7 +103,9 @@ public struct NewsValidation {
                 throw NewsValidationError.paramLimitExceeded(.sources)
             }
 
-            if case .pageSize(let size) = param {
+            if case .pageSize(let size) = param,
+               !NewsLimit.Global.pageSizeRange.contains(size)
+            {
                 let range = NewsLimit.Global.pageSizeRange
                 let bound = min(max(range.lowerBound, size), range.upperBound)
                 validated.append(.pageSize(bound))

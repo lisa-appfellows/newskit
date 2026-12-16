@@ -76,6 +76,16 @@ final class NewsQueryTests: XCTestCase {
         XCTAssertEqual(params, [.pageSize(10)])
     }
 
+    func testEverything_ClampsPageSizeToUpperBoundOnExcess() {
+        let query = EverythingQuery(pageSize: 200)
+        XCTAssertEqual(query.pageSize, 100)
+    }
+
+    func testEverything_ClampsPageSizeToLowerBoundOnDeficit() {
+        let query = EverythingQuery(pageSize: 0)
+        XCTAssertEqual(query.pageSize, 1)
+    }
+
     func testTopHeadlines_FullSearchParams() {
         let query = TopHeadlinesQuery(search: "search", pageSize: 10)
         let params = query.pathParams
@@ -118,5 +128,35 @@ final class NewsQueryTests: XCTestCase {
         let query = TopHeadlinesQuery(sources: [], pageSize: 10)
         let params = query.pathParams
         XCTAssertEqual(params, [.pageSize(10)])
+    }
+
+    func testTopHeadlines_SearchInit_ClampsPageSizeToUpperBoundOnExcess() {
+        let query = TopHeadlinesQuery(search: "search", pageSize: 200)
+        XCTAssertEqual(query.pageSize, 100)
+    }
+
+    func testTopHeadlines_SourceInit_ClampsPageSizeToUpperBoundOnExcess() {
+        let query = TopHeadlinesQuery(sources: [], pageSize: 200)
+        XCTAssertEqual(query.pageSize, 100)
+    }
+
+    func testTopHeadlines_CountryInit_ClampsPageSizeToUpperBoundOnExcess() {
+        let query = TopHeadlinesQuery(country: .us, pageSize: 200)
+        XCTAssertEqual(query.pageSize, 100)
+    }
+
+    func testTopHeadlines_SearchInit_ClampsPageSizeToLowerBoundOnDeficit() {
+        let query = TopHeadlinesQuery(search: "search", pageSize: 0)
+        XCTAssertEqual(query.pageSize, 1)
+    }
+
+    func testTopHeadlines_SourceInit_ClampsPageSizeToLowerBoundOnDeficit() {
+        let query = TopHeadlinesQuery(sources: [], pageSize: 0)
+        XCTAssertEqual(query.pageSize, 1)
+    }
+
+    func testTopHeadlines_CountryInit_ClampsPageSizeToLowerBoundOnDeficit() {
+        let query = TopHeadlinesQuery(country: .us, pageSize: 0)
+        XCTAssertEqual(query.pageSize, 1)
     }
 }
