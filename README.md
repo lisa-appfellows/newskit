@@ -11,11 +11,11 @@ Build a NewsAPI query, validate it, and fetch one page of articles.
 
 ## Installation
 
-Add NewsKit as a package dependency, starting at version 1.0.0:
+Add NewsKit as a package dependency, starting at version 2.0.0:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/lisa-appfellows/newskit.git", from: "1.0.0"),
+    .package(url: "https://github.com/lisa-appfellows/newskit.git", from: "2.0.0"),
 ]
 ```
 
