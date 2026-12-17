@@ -16,11 +16,17 @@ public protocol NewsQuery {
     /// Endpoint this query targets.
     var path: NewsPath { get }
 
+    /// Page size this query is requesting.
+    var pageSize: Int { get }
+
     /// Parameters for the request (may include empties; validation drops them).
     var pathParams: [NewsParam] { get }
 }
 
 extension NewsQuery {
+    /// Default page size value.
+    public var pageSize: Int { 20 }
+
     /// Validates ``pathParams`` against ``path``'s rules and attaches a page.
     ///
     /// - Parameter page: Requested page number (normalized to at least `1`).
