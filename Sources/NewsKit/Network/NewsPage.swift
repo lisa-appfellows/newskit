@@ -23,4 +23,11 @@ public struct NewsPage: Codable {
 
     /// Page number passed to ``NewsAPIClient/fetch(_:page:)``.
     public let page: Int
+
+    /// Creates a `NewsPage`.
+    public init(totalResults: Int, articles: [NewsArticle], page: Int) {
+        self.totalResults = totalResults
+        self.articles = articles
+        self.page = page
+    }
 }

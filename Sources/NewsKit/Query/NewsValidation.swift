@@ -46,8 +46,12 @@ public enum NewsValidationError: Error, LocalizedError {
 
 /// Endpoint-specific rules for validating a parameter list before a request.
 ///
-/// Prefer going through ``NewsQuery/validatedParams(forPage:)`` so any
-/// ``NewsQuery`` conformer is checked against its ``NewsPath`` rules.
+/// ``NewsPath/validation`` holds the rules for the NewsAPI endpoints.
+/// ``NewsQuery/validatedParams(forPage:)`` checks a conformer against that value.
+///
+/// Create a ``NewsValidation`` when a query needs required names, forbidden names,
+/// or combinations beyond those endpoints. Run ``validatedParams(_:forPage:)``
+/// on that instance.
 public struct NewsValidation {
     /// Parameter names that must be present (after empty values are dropped).
     public let required: Set<NewsParam.Name>
@@ -61,7 +65,17 @@ public struct NewsValidation {
     /// Sets of names that must not appear together.
     public let invalidCombos: [Set<NewsParam.Name>]
 
-    init(
+    /// Creates rules for a parameter list.
+    ///
+    /// Omitted sets stay empty. ``NewsPath/validation`` fills them in for the
+    /// NewsAPI endpoints. Pass your own sets for a query whose rules differ.
+    ///
+    /// - Parameters:
+    ///   - required: Names that must be present after empty values are dropped.
+    ///   - forbidden: Names that must not appear.
+    ///   - atLeastOne: Names of which at least one must be present.
+    ///   - invalidCombos: Sets of names that must not appear together.
+    public init(
         required: Set<NewsParam.Name> = [],
         forbidden: Set<NewsParam.Name> = [],
         atLeastOne: Set<NewsParam.Name> = [],
