@@ -19,8 +19,8 @@ public protocol NewsAPIClient {
     ///   - query: Endpoint and parameters to send.
     ///   - page: Requested page number. Validation raises values below `1` to `1`.
     /// - Returns: A successful page of articles.
-    /// - Throws: ``NewsValidationError`` when the query is illegal, or ``NewsAPIError``
-    ///   when the request fails. `CancellationError` propagates as cancellation.
+    /// - Throws: ``NewsAPIError/invalidRequest(_:)`` when the query is illegal, or another
+    ///   ``NewsAPIError`` when the request fails. `CancellationError` propagates as cancellation.
     func fetch(_ query: any NewsQuery, page: Int) async throws -> NewsPage
 }
 
@@ -79,8 +79,8 @@ public final class DefaultNewsAPIClient: NewsAPIClient {
     /// when the HTTP status is a failure. A success status that still fails to decode
     /// surfaces as ``NewsAPIError/decodingFailure(_:)``.
     ///
-    /// - Throws: ``NewsValidationError`` when the query is illegal, or ``NewsAPIError``
-    ///   when the URL, transport, status, or payload fails. `CancellationError` propagates as cancellation.
+    /// - Throws: ``NewsAPIError/invalidRequest(_:)`` when the query is illegal, or another
+    ///   ``NewsAPIError`` when the URL, transport, status, or payload fails. `CancellationError` propagates as cancellation.
     public func fetch(_ query: any NewsQuery, page: Int) async throws -> NewsPage {
         let url = try URL(validString: config.baseURL)
 

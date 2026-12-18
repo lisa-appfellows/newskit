@@ -10,7 +10,7 @@ Build a NewsAPI query, validate it, and fetch one page of articles.
 
 ``NewsPage/totalResults`` is the match count NewsAPI reports for the query. ``NewsLimit/FreeTier/totalResults`` (`100`) is the free-plan result depth. Validation does not apply that cap, and ``NewsAPIClient/fetch(_:page:)`` does not stop when a later page would pass it. The caller stops when the articles it has reached `totalResults`, or, on the free plan, before the next request would pass `100`. Past that depth, NewsAPI returns an error such as `maximumResultsReached`. ``NewsLimit/FreeTier/dayRange`` is the same kind of limit: recorded here, enforced by NewsAPI.
 
-An everything query needs at least one of `q`, `domains`, or `sources` after empty values are dropped. A top-headlines query takes one of three shapes: search only, sources with an optional search, or country with an optional category and search. Combining `sources` with `country` or `category` fails validation.
+An everything query needs at least one of `q`, `domains`, or `sources` after empty values are dropped. A top-headlines query takes one of three shapes: search only, sources with an optional search, or country with an optional category and search. Combining `sources` with `country` or `category` fails validation. ``NewsQuery/validatedParams(forPage:)`` throws ``NewsValidationError``; ``NewsAPIClient/fetch(_:page:)`` throws that failure as ``NewsAPIError/invalidRequest(_:)`` before sending a request.
 
 ``DefaultNewsAPIClient`` sends the validated query as a GET to `https://newsapi.org/v2` with the API key in `X-Api-Key`. It returns a ``NewsPage`` when the body status is `ok` and includes `totalResults` and `articles`. ``NewsPage/page`` is the page you requested.
 
