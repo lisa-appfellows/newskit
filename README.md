@@ -11,11 +11,11 @@ Build a NewsAPI query, validate it, and fetch one page of articles.
 
 ## Installation
 
-Add NewsKit as a package dependency, starting at version 2.0.0:
+Add NewsKit as a package dependency, starting at version 3.0.0:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/lisa-appfellows/newskit.git", from: "2.0.0"),
+    .package(url: "https://github.com/lisa-appfellows/newskit.git", from: "3.0.0"),
 ]
 ```
 
@@ -51,6 +51,8 @@ let headlines = TopHeadlinesQuery(
 - A top-headlines query is search only, sources with an optional search, or country with an optional category and search. Combining `sources` with `country` or `category` fails validation.
 - `EverythingQuery` and `TopHeadlinesQuery` store `pageSize` clamped to 1...100. Validation clamps a custom query the same way on the request. More than 20 sources fails validation. Page numbers below 1 become 1 on the request.
 - `NewsLimit.FreeTier` is not applied during validation. The caller decides when to stop, as described below.
+
+When validation fails, `fetch` throws `NewsAPIError.invalidRequest` with the validation message, and no request is sent. Calling `validatedParams(forPage:)` directly still throws `NewsValidationError`.
 
 `DefaultNewsAPIClient` sends a GET to `https://newsapi.org/v2` with the key in `X-Api-Key`. It returns a page when the body status is `ok` and includes `totalResults` and `articles`.
 

@@ -105,6 +105,16 @@ final class NewsAPIErrorTests: XCTestCase {
         XCTAssertEqual(starting, returned)
     }
 
+    func testValidationError() throws {
+        let validationError = NewsValidationError.invalidParam(.country)
+        let mapped = NewsAPIError.mapError(validationError)
+        if case .invalidRequest(let reason) = mapped as? NewsAPIError {
+            XCTAssertEqual(reason, validationError.localizedDescription)
+        } else {
+            XCTFail("Expected invalidRequest, found \(mapped.localizedDescription)")
+        }
+    }
+
     private func newsError(from statusCode: Int) throws -> NewsAPIError {
         try XCTUnwrap(NewsAPIError.mapStatusCode(statusCode))
     }

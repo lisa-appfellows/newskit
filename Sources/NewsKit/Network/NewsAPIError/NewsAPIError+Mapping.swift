@@ -68,7 +68,8 @@ extension NewsAPIError {
 
     /// Converts a thrown error into a ``NewsAPIError``, preserving cancellation.
     ///
-    /// ``NewsAPIError`` values pass through. `URLError.notConnectedToInternet` becomes
+    /// ``NewsAPIError`` values pass through. ``NewsValidationError`` becomes
+    /// ``invalidRequest(_:)`` with the validation message. `URLError.notConnectedToInternet` becomes
     /// ``offline``. `URLError.timedOut` and `URLError.networkConnectionLost` become
     /// ``retryable(_:)``. `CancellationError` and `URLError.cancelled` stay
     /// `CancellationError`. Any other error becomes ``failedToFetch(_:)``.
@@ -76,6 +77,8 @@ extension NewsAPIError {
         switch error {
         case is CancellationError:
             return CancellationError()
+        case let validationError as NewsValidationError:
+            return NewsAPIError.invalidRequest(validationError.localizedDescription)
         case let newsError as NewsAPIError:
             return newsError
         case let urlError as URLError:

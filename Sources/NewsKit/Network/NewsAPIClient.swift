@@ -19,8 +19,8 @@ public protocol NewsAPIClient {
     ///   - query: Endpoint and parameters to send.
     ///   - page: Requested page number. Validation raises values below `1` to `1`.
     /// - Returns: A successful page of articles.
-    /// - Throws: ``NewsValidationError`` when the query is illegal, or ``NewsAPIError``
-    ///   when the request fails. `CancellationError` propagates as cancellation.
+    /// - Throws: ``NewsAPIError/invalidRequest(_:)`` when the query is illegal, or another
+    ///   ``NewsAPIError`` when the request fails. `CancellationError` propagates as cancellation.
     func fetch(_ query: any NewsQuery, page: Int) async throws -> NewsPage
 }
 
@@ -79,15 +79,12 @@ public final class DefaultNewsAPIClient: NewsAPIClient {
     /// when the HTTP status is a failure. A success status that still fails to decode
     /// surfaces as ``NewsAPIError/decodingFailure(_:)``.
     ///
-    /// - Throws: ``NewsValidationError`` when the query is illegal, or ``NewsAPIError``
-    ///   when the URL, transport, status, or payload fails. `CancellationError` propagates as cancellation.
+    /// - Throws: ``NewsAPIError/invalidRequest(_:)`` when the query is illegal, or another
+    ///   ``NewsAPIError`` when the URL, transport, status, or payload fails. `CancellationError` propagates as cancellation.
     public func fetch(_ query: any NewsQuery, page: Int) async throws -> NewsPage {
         let url = try URL(validString: config.baseURL)
-        let params = try query.validatedParams(forPage: page)
 
-        let queryItems = params.map {
-            URLQueryItem(name: $0.name.rawValue, value: $0.value)
-        }
+        let queryItems = try queryItems(from: query, page: page)
 
         let loadedURL = url
             .appending(path: query.path.rawValue)
@@ -98,6 +95,15 @@ public final class DefaultNewsAPIClient: NewsAPIClient {
         request.setValue(config.apiKey, forHTTPHeaderField: config.authHeader)
 
         return try await fetchWithRetry(request: request, page: page)
+    }
+
+    private func queryItems(from query: any NewsQuery, page: Int) throws -> [URLQueryItem] {
+        do {
+            return try query.validatedParams(forPage: page)
+                .map { URLQueryItem(name: $0.name.rawValue, value: $0.value) }
+        } catch {
+            throw NewsAPIError.mapError(error)
+        }
     }
 
     private func fetchWithRetry(request: URLRequest, page: Int) async throws -> NewsPage {
