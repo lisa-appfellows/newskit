@@ -76,6 +76,8 @@ extension NewsAPIError {
         switch error {
         case is CancellationError:
             return CancellationError()
+        case let validationError as NewsValidationError:
+            return NewsAPIError.invalidRequest(validationError.localizedDescription)
         case let newsError as NewsAPIError:
             return newsError
         case let urlError as URLError:

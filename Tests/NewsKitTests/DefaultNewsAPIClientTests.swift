@@ -239,6 +239,25 @@ final class DefaultNewsAPIClientTests: XCTestCase {
         }
     }
 
+    func testMissingRequiredParamThrowsInvalidRequest() async throws {
+        let result = try makeResult(isErrorResponse: false, statusCode: 200)
+        let transport = TransportProbe(results: [result])
+        let client = makeClient(transport: transport)
+        let query = makeQuery(search: "")
+
+        do {
+            _ = try await client.fetch(query, page: 1)
+            XCTFail("Expected to throw")
+        } catch {
+            if case .invalidRequest(let reason) = error as? NewsAPIError {
+                XCTAssertTrue(reason.contains("One of the following must be included:"))
+                XCTAssertEqual(transport.callCount, 0)
+            } else {
+                XCTFail("Expected invalidRequest, found \(error.localizedDescription)")
+            }
+        }
+    }
+
     private func makeQuery(
         search: String = "search",
         pageSize: Int = 10

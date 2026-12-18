@@ -83,11 +83,8 @@ public final class DefaultNewsAPIClient: NewsAPIClient {
     ///   when the URL, transport, status, or payload fails. `CancellationError` propagates as cancellation.
     public func fetch(_ query: any NewsQuery, page: Int) async throws -> NewsPage {
         let url = try URL(validString: config.baseURL)
-        let params = try query.validatedParams(forPage: page)
 
-        let queryItems = params.map {
-            URLQueryItem(name: $0.name.rawValue, value: $0.value)
-        }
+        let queryItems = try queryItems(from: query, page: page)
 
         let loadedURL = url
             .appending(path: query.path.rawValue)
@@ -98,6 +95,15 @@ public final class DefaultNewsAPIClient: NewsAPIClient {
         request.setValue(config.apiKey, forHTTPHeaderField: config.authHeader)
 
         return try await fetchWithRetry(request: request, page: page)
+    }
+
+    private func queryItems(from query: any NewsQuery, page: Int) throws -> [URLQueryItem] {
+        do {
+            return try query.validatedParams(forPage: page)
+                .map { URLQueryItem(name: $0.name.rawValue, value: $0.value) }
+        } catch {
+            throw NewsAPIError.mapError(error)
+        }
     }
 
     private func fetchWithRetry(request: URLRequest, page: Int) async throws -> NewsPage {
